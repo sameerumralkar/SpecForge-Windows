@@ -1,4 +1,8 @@
-# SpecForge - Specifications Builder
+# SpecForge for Windows
+
+SpecForge, packaged to download and run on **Windows**, with its own Java runtime. It is the same app as
+[SpecForge](https://github.com/sameerumralkar/SpecForge); this repository adds the Windows packaging and its
+build. Download it from the [releases page](https://github.com/sameerumralkar/SpecForge-Windows/releases/latest).
 
 Design APIs, attach processing rules, and generate OpenAPI/AsyncAPI specs, runnable Spring Boot / Camel
 code and architecture diagrams.
@@ -30,7 +34,30 @@ code and architecture diagrams.
 **Build prompt:** [docs/SPECFORGE_PROMPT.md](docs/SPECFORGE_PROMPT.md) describes the whole app as a prompt for an AI
 coding agent, to rebuild it from scratch phase by phase.
 
-## Run it
+## Download
+
+| Download | Start it |
+|---|---|
+| `SpecForge-<version>-windows-x64.zip` | Unzip, then double-click `SpecForge\SpecForge.exe` |
+| `SpecForge-<version>-jar.zip` (for a computer with Java 21) | Unzip, then double-click `start-specforge.cmd` |
+
+From the [releases page](https://github.com/sameerumralkar/SpecForge-Windows/releases/latest). The Windows download brings its own Java, so nothing else needs
+installing. Windows may warn that the app is from an unknown publisher (it isn't signed): choose **More info**,
+then **Run anyway**.
+
+A console window shows SpecForge's log, and the browser opens at http://localhost:8080. SpecForge listens only
+on 127.0.0.1, and keeps projects in `C:\Users\<you>\.specforge` (the `desktop` profile). Close the window to
+stop it. Options, after the program name: `--server.port=…`, `--specforge.data-dir=…`,
+`--specforge.open-browser=false`.
+
+**Making a release:** push a tag (`git tag v1.0.0 && git push origin v1.0.0`), or run the **Release** workflow
+from the Actions tab. [`.github/workflows/release.yml`](.github/workflows/release.yml) runs every test on
+Windows, builds the package with `packaging/package.sh` (jpackage), starts it with `packaging/smoke-test.sh` to
+check it works, and publishes it. To build it yourself on Windows, from Git Bash: build the jar with the UI
+(`cd frontend && npm run build`, then `cd backend && mvn package`), then `packaging/package.sh 1.0.0`; the zip
+goes to `dist/`. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs every test on Windows on each push.
+
+## Run it from the source
 
 Needs Java 21, Maven 3.9+ and Node 22+.
 
@@ -42,7 +69,7 @@ cd frontend && npm install && npm run dev  # UI on http://localhost:5173 (calls 
 Tests:
 
 ```bash
-cd backend && mvn test        # 159 tests; see the notes below
+cd backend && mvn test        # 160 tests; see the notes below
 cd frontend && npm test       # 87 component and unit tests (Vitest + Testing Library)
 ```
 

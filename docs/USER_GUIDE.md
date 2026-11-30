@@ -1,4 +1,4 @@
-# SpecForge user guide
+# SpecForge user guide (Windows)
 
 SpecForge lets you design an API once and get everything else from it: an OpenAPI 3.1 and AsyncAPI 3.0
 specification, a Spring Boot + Apache Camel project that compiles, and sequence and class diagrams. You
@@ -34,7 +34,23 @@ This guide is task by task. For the technical reference (the model, the generate
 
 ## 1. Start SpecForge
 
-You need Java 21, Maven 3.9+ and Node 22+.
+**The easy way: download it.** The [releases page](https://github.com/sameerumralkar/SpecForge-Windows/releases/latest) has SpecForge for Windows, ready to
+run, with its own Java, so nothing else needs installing:
+
+1. Download `SpecForge-<version>-windows-x64.zip` and unzip it.
+2. Double-click `SpecForge\SpecForge.exe`. Windows may warn that the app is from an unknown publisher (it isn't
+   signed): choose **More info**, then **Run anyway**.
+3. A window shows SpecForge's log, and your browser opens at **http://localhost:8080**.
+
+Keep the window open while you work; close it to stop SpecForge. Your projects are saved in
+`C:\Users\<you>\.specforge`: back that folder up to keep them. Options go after the program name, for example in
+a shortcut: `--server.port=8090` if 8080 is taken, `--specforge.data-dir=D:\specs` to keep the projects
+elsewhere. SpecForge only accepts connections from your own computer.
+
+If you already have Java 21, `SpecForge-<version>-jar.zip` is smaller: unzip it and double-click
+`start-specforge.cmd`.
+
+**From the source code** (to change SpecForge itself), you need Java 21, Maven 3.9+ and Node 22+.
 
 ```bash
 cd backend && mvn spring-boot:run          # the API, on http://localhost:8080
