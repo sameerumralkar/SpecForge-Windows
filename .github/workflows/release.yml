@@ -86,6 +86,8 @@ jobs:
 
           The package was started and checked on Windows before publishing.
           NOTES
+          # What's new in this version, when the repository says (RELEASE_NOTES.md).
+          if [ -f RELEASE_NOTES.md ]; then { echo; cat RELEASE_NOTES.md; } >> notes.md; fi
           if gh release view "v$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "v$v" dist/* --clobber --repo "$GITHUB_REPOSITORY"
           else
