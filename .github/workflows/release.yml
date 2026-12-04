@@ -62,6 +62,11 @@ jobs:
     needs: package
     runs-on: ubuntu-latest
     steps:
+      # Only for RELEASE_NOTES.md (what's new), added to the notes.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: RELEASE_NOTES.md
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8
         with:
           path: dist
