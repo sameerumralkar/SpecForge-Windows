@@ -69,13 +69,14 @@ cd frontend && npm install && npm run dev  # UI on http://localhost:5173 (calls 
 Tests:
 
 ```bash
-cd backend && mvn test        # 227 tests; see the notes below
-cd frontend && npm test       # 138 component and unit tests (Vitest + Testing Library)
+cd backend && mvn test        # 238 tests; see the notes below
+cd frontend && npm test       # 143 component and unit tests (Vitest + Testing Library)
 ```
 
 - The PostgreSQL test needs Docker, and is skipped without it.
-- `GeneratedProjectCompilesTest` generates three projects and runs `mvn compile test-compile` on each, so
-  the first run downloads their dependencies. Skip it with `-Dcodegen.compile.skip=true`.
+- `GeneratedProjectCompilesTest` generates projects (and an endpoint bundle) and runs `mvn verify` on each:
+  they must build, pass their own tests and start, with no unused imports. The first run downloads their
+  dependencies. Skip it with `-Dcodegen.compile.skip=true`.
 
 ```
 ```
