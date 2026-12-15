@@ -1,13 +1,13 @@
-## What's new in 1.4.0
+## What's new in 1.5.0
 
-**LDAP sign-in has been removed.** People sign in with a SpecForge account, or with Bitbucket where it's turned on.
+**Oracle as SpecForge's database.** On a shared server, SpecForge can keep its projects, users and history in
+Oracle 19c or later. Start it with the `oracle` profile and your schema's URL, user and password. It makes the
+tables itself on first start, from Oracle versions of all its migration scripts (`db/oracle` in the source). The
+built-in database stays the default, so nothing changes unless you choose Oracle.
 
-If anyone signed in with LDAP before:
-- On first start, 1.4.0 turns them into SpecForge accounts. Their roles and change history are kept.
-- They have no password yet, so they can't sign in until an admin gives them one. Under
-  **Administration → Users** they're marked **No password yet**: edit each one to set a password, and they choose
-  their own at first sign-in.
-- Old `specforge.auth.ldap` settings are ignored and can be deleted.
+**Move an existing install to Oracle.** Run SpecForge once with `--specforge.copy-from.url` pointing at the old
+database (the built-in one, or PostgreSQL). It copies every project, user, role, approval, version and audit entry
+into Oracle in one transaction, prints the row counts, and stops. If anything fails, Oracle is left as it was, and
+the old database is never changed.
 
-For the features added in 1.3 (endpoint dependencies, enrich from your own APIs, code libraries), see the
-[1.3.0 release](../v1.3.0).
+See the README's "Oracle" section for the commands. SpecForge's whole test suite has been run on Oracle 23ai and 21c.
