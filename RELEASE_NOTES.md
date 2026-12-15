@@ -1,13 +1,17 @@
-## What's new in 1.5.0
+## What's new in 1.6.0
 
-**Oracle as SpecForge's database.** On a shared server, SpecForge can keep its projects, users and history in
-Oracle 19c or later. Start it with the `oracle` profile and your schema's URL, user and password. It makes the
-tables itself on first start, from Oracle versions of all its migration scripts (`db/oracle` in the source). The
-built-in database stays the default, so nothing changes unless you choose Oracle.
+**Logging, to find out what went wrong.** SpecForge now logs what it does, to its console and to `logs/specforge.log`
+in its data folder (`~/.specforge` on this computer). A new file starts at 20 MB, and files are kept for 14 days. The log records:
 
-**Move an existing install to Oracle.** Run SpecForge once with `--specforge.copy-from.url` pointing at the old
-database (the built-in one, or PostgreSQL). It copies every project, user, role, approval, version and audit entry
-into Oracle in one transaction, prints the row counts, and stops. If anything fails, Oracle is left as it was, and
-the old database is never changed.
+- every API call, with who made it, how long it took and a request id;
+- sign-ins (failed ones and lockouts too), sign-outs, password changes, and the administration of users, roles,
+  channels, segments, entities, applications and repositories. This is the audit log, now in the log file too;
+- what each feature did: code and spec downloads, bundles, imports, approvals, library copies, database design,
+  Bitbucket calls;
+- errors, with their stack traces.
 
-See the README's "Oracle" section for the commands. SpecForge's whole test suite has been run on Oracle 23ai and 21c.
+Passwords, tokens and request bodies are never logged.
+
+When something goes wrong, the message in SpecForge ends with **Reference: 3f2a9c1b**. **Administration → Logs** (for
+Admin) finds that request: filter by level, text or request, follow it live, download the file, or switch on
+detailed logging until the next restart.
