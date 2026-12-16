@@ -1,3 +1,13 @@
+## What's new in 1.7.1
+
+**Copying a database into PostgreSQL works with every database.** SpecForge's copy mode
+(`--specforge.copy-from.url`) stopped with "column ... is of type uuid but expression is of type character varying"
+when the database being copied had an empty reference: a field that holds no object, or a change without a working
+copy, which almost every database has. Nothing was copied and both databases were left as they were. Such copies
+now work. Copying into Oracle or H2 was not affected.
+
+Nothing else changes; upgrading from 1.7.0 needs no database update.
+
 ## What's new in 1.7.0
 
 **Repository intelligence and standardization.** **Repositories** in the top bar reads your existing code and API
