@@ -1,46 +1,23 @@
-## What's new in 1.7.1
+## What's new in 1.8.0
 
-**Copying a database into PostgreSQL works with every database.** SpecForge's copy mode
-(`--specforge.copy-from.url`) stopped with "column ... is of type uuid but expression is of type character varying"
-when the database being copied had an empty reference: a field that holds no object, or a change without a working
-copy, which almost every database has. Nothing was copied and both databases were left as they were. Such copies
-now work. Copying into Oracle or H2 was not affected.
+**PostgreSQL is SpecForge's server database; Oracle is no longer supported.** SpecForge could keep its own data in
+Oracle (19c and later) since 1.5.0. That is removed: the Oracle driver, the `oracle` profile and its migration scripts
+are gone, and the download is smaller. On a shared server, SpecForge keeps its data in PostgreSQL (15 and later),
+with the `postgres` profile. For one person on their own computer, the built-in database is unchanged.
 
-**Semantic analysis of large repositories.** When many objects share a field name (hundreds of entities that each
-have a `status` or `quantity`), the analysis compared every pair and kept every match, which could run SpecForge out
-of memory. Each field now keeps its 25 strongest matches. Such fields still form one group with one proposed name,
-and repositories of ordinary size get the same results as before.
+- **Connecting to PostgreSQL:** give the database in the environment: `SPECFORGE_DB_URL`
+  (e.g. `jdbc:postgresql://db-host:5432/specforge`), `SPECFORGE_DB_USERNAME` and `SPECFORGE_DB_PASSWORD`, and start
+  with `--spring.profiles.active=postgres`.
+- **Moving to PostgreSQL:** stop SpecForge, then run it once with
+  `--specforge.copy-from.url=jdbc:h2:file:<data folder>/specbuilder --specforge.copy-from.username=sa` and the
+  `postgres` profile. It copies everything (projects, users, roles, approvals, history, repositories, the canonical
+  registry) in one step, checks the row counts, and stops; if anything fails, nothing is changed.
+- **If you run SpecForge on Oracle today:** stay on 1.7.1 until your data is in PostgreSQL. Moving data out of Oracle
+  isn't part of 1.8.0.
+- **Database designs are unaffected:** Oracle is still a dialect for the databases you design in a project (their
+  DDL, ER diagram and generated code).
 
-Upgrading from 1.7.0 needs no database update.
+## Also in 1.7.1
 
-## What's new in 1.7.0
-
-**Repository intelligence and standardization.** **Repositories** in the top bar reads your existing code and API
-definitions and helps you agree a standard set of fields and objects, then reuse it in new APIs.
-
-- **Scan repositories**: local folders, or Git over HTTPS with a branch. SpecForge detects the technologies, and reads
-  Java and Spring, OpenAPI and Swagger, and JSON Schema. Files in other technologies are listed as found but not
-  read. Nothing in a repository is run. Rescans pick up new, changed and removed objects and fields, and every
-  change is kept.
-- **Discovered objects and fields**: searchable inventories. Each item is traced to its repository, commit, file and
-  line.
-- **Semantic analysis**: finds fields and objects that probably mean the same thing across repositories (`customerId`,
-  `custId`, `customerIdentifier`). Each match comes with its evidence, its conflicts and a confidence. Names alone
-  never make a match, and nothing is merged automatically. You review the matches in the **review workbench**, and a
-  rejected match stays rejected until its source changes.
-- **Canonical registry**: business domains, canonical fields and canonical objects, versioned. Every version is
-  approved by someone else when four-eyes approval is on, and an approved version never changes.
-- **Canonical object selector**: adds an approved canonical object to a project as the project's own objects, pinned
-  to its version. The OpenAPI specification and generated code stand alone, and you're told when a newer version is
-  approved.
-- **Lineage**: from repository to file, object and field, then canonical field and object, then specification and
-  endpoint. Only recorded links are shown; proposed mappings are marked as not reviewed.
-- **Impact analysis**: what a new canonical version, a repository change or a specification change request affects.
-  Each endpoint gets a verdict for its direction (request or response): Additive, Compatible, Potentially breaking,
-  Breaking or Unknown.
-- **Dashboard**: repository, standardization and reuse figures, counted from the database.
-
-New permissions: **View repository intelligence**, **Manage and scan repositories**, **Review
-standardization**, **Edit the canonical registry** and **Approve canonical definitions**. They are given to Admin, SA Maker
-and SA Checker as the user guide (section 23) describes. With sign-in on, local folders can only be scanned if they are
-under a folder listed in `specforge.intel.local-roots`. Repository content is never sent outside SpecForge.
+- Copying a database into PostgreSQL works with every database (it failed on empty references before).
+- The semantic analysis keeps its memory in bounds when many objects share a field name.
