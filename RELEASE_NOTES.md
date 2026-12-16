@@ -6,7 +6,12 @@ when the database being copied had an empty reference: a field that holds no obj
 copy, which almost every database has. Nothing was copied and both databases were left as they were. Such copies
 now work. Copying into Oracle or H2 was not affected.
 
-Nothing else changes; upgrading from 1.7.0 needs no database update.
+**Semantic analysis of large repositories.** When many objects share a field name (hundreds of entities that each
+have a `status` or `quantity`), the analysis compared every pair and kept every match, which could run SpecForge out
+of memory. Each field now keeps its 25 strongest matches. Such fields still form one group with one proposed name,
+and repositories of ordinary size get the same results as before.
+
+Upgrading from 1.7.0 needs no database update.
 
 ## What's new in 1.7.0
 
