@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class UiController {
 
     @GetMapping({"/", "/projects", "/projects/**", "/guide", "/guide/**", "/reports", "/reports/**", "/capability-map", "/capability-map/**",
-            "/changes", "/changes/**", "/admin", "/admin/**"})
+            "/changes", "/changes/**", "/admin", "/admin/**", "/intel", "/intel/**"})
     public String index() {
         return "forward:/index.html";
     }
