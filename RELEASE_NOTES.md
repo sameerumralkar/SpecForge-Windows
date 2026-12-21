@@ -1,43 +1,28 @@
-## What's new in 1.9.0
+## What's new in 1.10.0
 
-**A simpler top bar.** The eleven buttons across the top are now four menus, one per area. The menu for the page
-you're on is underlined.
+**Upload repositories from your computer.** Discover → Repositories → **Add repository** has a third choice,
+**Upload from this computer**, beside a Git URL and a folder on the server.
 
-| Menu | What's in it |
-|---|---|
-| **Design** | your projects (choose one to open it), all projects, the canonical object selector, and new projects |
-| **Discover** (was *Repositories*) | repositories, scan history, discovered objects and fields, similarity, duplicates, the review workbench |
-| **Shared Library** | the library's field inventory, object inventory and error codes, and the canonical fields, objects, domains, versions and approval queue |
-| **Insights** | the dashboard, capability map, reports, lineage and impact analysis |
+- **Choose a folder…** on your computer, or **Choose a .zip…**, then **Add, upload and scan**. The files are copied to
+  the SpecForge server and a scan starts.
+- In a chosen folder, the folders scans never read (build output, dependencies, tests, `.git`) are left out before
+  anything is sent, and the dialog shows how many files and how much will go.
+- The **upload button** on the repository's row sends a newer copy and scans again, so the scan's changes show what
+  changed since the last upload. A failed upload leaves the previous files as they were.
+- The files are kept only on the SpecForge server, in its repository workspace (`data/repositories/uploads/`), and
+  are only read: nothing in them is run, and they aren't sent anywhere else. Archive paths that would land outside
+  the repository's folder are refused.
+- An upload can be up to 500 MB unpacked (the new setting `specforge.intel.upload-max-bytes`) and 50,000 files; files
+  larger than a scan reads (2 MB) are left out, and the upload says so.
+- Uploading needs **Manage and scan repositories**, like adding any repository, and each upload is recorded in the
+  audit log.
+- If SpecForge is behind a reverse proxy, the proxy's request size limit (nginx: `client_max_body_size`, 1 MB by
+  default) must allow the uploads.
 
-- **Changes**, **Help** (the user guide and the field tips switch) and your account (with Administration) are on the
-  right.
-- A project's **Preview** and **Generate** are now under its name, at the top of its left menu.
-- The left menu on the Discover, Shared Library and Insights pages lists only that area's pages.
+**Lineage and impact follow canonical fields into projects.**
 
-**Canonical definitions in the Shared Library.**
-
-- Every canonical field and object is listed in the Shared Library with its status (draft, waiting for approval,
-  approved, superseded). They are read from the canonical registry, not copied, so approval works as before and an
-  approved version still never changes. The library overview counts them, and how many are approved.
-- **Add from library…** in a project has **Canonical objects** and **Canonical fields** tabs. Only approved versions
-  can be chosen; the others are listed, greyed out, with the reason. If one item can't be copied, the dialog says why
-  and copies the rest.
-- **Canonical fields can now be used in a project's field inventory**, as canonical objects already could:
-  - the approved version is copied in and stays linked to it, with a **Canonical v1** tag that also says when the
-    project changed the copy or a newer version was approved;
-  - from the tag: open the canonical field, **Update** to the newer version (it warns before replacing the project's
-    changes), or **Unlink** it;
-  - a project field of the same name that isn't a copy is never taken for the canonical one: the copy is refused
-    until that field is renamed or removed;
-  - the link is kept in exports and working copies, and the canonical field's **Used in** tab lists the projects.
-- Browsing the canonical definitions now needs only permission to view projects. Their mappings to discovered
-  fields and objects, lineage and impact still need permission to view repository intelligence.
-
-The database is updated automatically when SpecForge starts (one new migration, V25, which adds the canonical link
-to field inventory entries).
-
-## Also fixed
-
-- A repository scan and its repository are now updated together, so a finished scan no longer shows on a repository
-  that still says it is scanning.
+- Lineage shows each project field inventory entry copied from a canonical field, with the version copied and
+  whether the project changed it since, and can start from such an entry (**Lineage** in its Canonical tag's menu).
+- Lineage stops at the entry: a field inventory entry is copied into the project's objects by value, and which objects
+  took it isn't recorded, so SpecForge doesn't guess from field names. The page says so.
+- The impact of a new canonical field version lists every project's copy, compared with the version it holds.
