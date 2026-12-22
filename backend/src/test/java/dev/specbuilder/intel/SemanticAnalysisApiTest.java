@@ -73,7 +73,7 @@ class SemanticAnalysisApiTest {
         throw new AssertionError("scan did not finish");
     }
 
-    /** Waits until no analysis is queued or running (scans start one by themselves). */
+    /** Waits until no analysis is queued or running. */
     void awaitAnalysis() throws Exception {
         long until = System.currentTimeMillis() + 60_000;
         Thread.sleep(100);
@@ -143,6 +143,22 @@ class SemanticAnalysisApiTest {
         assertThat(ids).isNotNull();
         assertThat(ids.get("repositories").asInt()).isGreaterThanOrEqualTo(2);
 
+        // The tree: a page of names without their fields, then one group opened, its fields by repository.
+        JsonNode page = call("GET", "/api/intel/analysis/duplicate-groups?q=customerId&crossRepository=true&size=10", null, 200);
+        JsonNode top = null;
+        for (JsonNode g : page.get("items")) if (g.get("proposedCanonicalName").asString().equals("customerId")) top = g;
+        assertThat(top).isNotNull();
+        assertThat(top.has("members")).isFalse();
+        assertThat(top.get("key").asString()).isEqualTo(ids.get("key").asString());
+        assertThat(top.get("fields").asInt()).isEqualTo(ids.get("members").size());
+        JsonNode opened = call("GET", "/api/intel/analysis/duplicate-groups/" + top.get("key").asString(), null, 200);
+        assertThat(opened.get("repositories").size()).isEqualTo(ids.get("repositories").asInt());
+        int fields = 0;
+        for (JsonNode r : opened.get("repositories")) fields += r.get("members").size();
+        assertThat(fields).isEqualTo(ids.get("members").size());
+        call("GET", "/api/intel/analysis/duplicate-groups/not-a-group", null, 404);
+        assertThat(call("GET", "/api/intel/analysis/duplicate-groups?q=nothing-like-this", null, 200).get("total").asInt()).isZero();
+
         // The workbench proposes a canonical object for the Java customer.
         String detailsId = customer.at("/source/name").asString().equals("CustomerDetails") ? customer.at("/source/objectId").asString()
                 : customer.at("/target/objectId").asString();
@@ -153,12 +169,34 @@ class SemanticAnalysisApiTest {
     }
 
     @Test
+    void scansDontRunTheAnalysisButSayItIsOutOfDate() throws Exception {
+        analyse();
+        assertThat(call("GET", "/api/intel/analysis/status", null, 200).get("outOfDate").asBoolean()).isFalse();
+        int runs = call("GET", "/api/intel/analysis/runs", null, 200).size();
+        scanned("status-java", EXAMPLES.resolve("customer-service-java"));
+        // The scan changed the inventory, but started no analysis: the stored one is kept, and marked out of date.
+        Thread.sleep(300);
+        assertThat(call("GET", "/api/intel/analysis/runs", null, 200).size()).isEqualTo(runs);
+        JsonNode status = call("GET", "/api/intel/analysis/status", null, 200);
+        assertThat(status.get("outOfDate").asBoolean()).isTrue();
+        assertThat(status.get("scansSince").asInt()).isGreaterThanOrEqualTo(1);
+        assertThat(status.get("repositories").toString()).contains("status-java");
+        assertThat(status.get("runsAfterScans").asBoolean()).isFalse();
+        // Stored results are still served, without running anything.
+        call("GET", "/api/intel/analysis/duplicates", null, 200);
+        assertThat(call("GET", "/api/intel/analysis/runs", null, 200).size()).isEqualTo(runs);
+        // Running it brings it up to date.
+        analyse();
+        assertThat(call("GET", "/api/intel/analysis/status", null, 200).get("outOfDate").asBoolean()).isFalse();
+    }
+
+    @Test
     void rejectedMappingsStayAwayUntilTheSourceChanges() throws Exception {
         Path copy = Files.createTempDirectory("analysis-change");
         RepositoryScanApiTest.copyTree(EXAMPLES.resolve("customer-profile-api"), copy);
         scanned("java", EXAMPLES.resolve("customer-service-java"));
         String api = scanned("openapi", copy);
-        awaitAnalysis();
+        analyse();
         JsonNode pair = candidate("customerId", "custId", "OPEN");
         String id = pair.get("id").asString();
         call("POST", "/api/intel/analysis/field-candidates/" + id + "/decision", Map.of("decision", "REJECT", "comment", "CIF vs profile key"), 200);
@@ -172,7 +210,7 @@ class SemanticAnalysisApiTest {
         Path spec = copy.resolve("customer-profile.openapi.yaml");
         Files.writeString(spec, Files.readString(spec).replace("description: Customer number (CIF)", "description: The bank-wide customer number (CIF)"));
         awaitScan(call("POST", "/api/intel/repositories/" + api + "/scans", Map.of("type", "INCREMENTAL"), 202).get("id").asString());
-        awaitAnalysis();
+        analyse();
         JsonNode d = call("GET", "/api/intel/analysis/field-candidates/" + id, null, 200);
         assertThat(d.at("/candidate/status").asString()).isEqualTo("OPEN");
         assertThat(d.at("/candidate/statusNote").asString()).contains("source changed since it was rejected");

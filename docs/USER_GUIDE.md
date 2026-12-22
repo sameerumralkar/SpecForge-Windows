@@ -313,7 +313,9 @@ Each is optional: choose **None** to leave it empty.
   - change a code: the new code is changed on every endpoint that has it;
   - reorder values;
   - retire a value: endpoints keep it, but it can't be chosen any more;
-  - delete a value: only if no endpoint uses it.
+  - delete a value: only if no endpoint uses it;
+  - give an application or repository an **Error code prefix**, put in front of its APIs' error codes (see
+    [Manage error codes](#9-manage-error-codes)).
 - **A repository can belong to an application.** In **Administration → Applications and repositories**, set each
   repository's **Application**, when adding it or later. Then, on an endpoint:
   - choosing an application offers its repositories, plus those of no application;
@@ -555,6 +557,62 @@ the rule's first code.
 
 The codes appear in the specs as `x-error-codes`, and in the generated code as an `ErrorCatalog` and in
 every error response: `{"status": 422, "detail": "Insufficient funds", "code": "PAY-010"}`.
+
+**Error code names: Application code + Repository + Error code**
+
+Each API answers with its codes named after where it belongs: its application's error code prefix, its repository's,
+then the code, e.g. `PAY-SGQR-E1001`.
+
+- Admins set the prefixes under **Administration → Applications and repositories**: an **Error code prefix** for each
+  application and repository, 2 to 10 letters or digits starting with a letter (`PAY`, `SGQR`), different for each.
+- The code itself is kept once (`E1001`). The same field rule then has a full code in each API: `PAY-SGQR-E1001`
+  in a payments API, `CRM-CUST-E1001` in a CRM API.
+- An API with no application or repository, or whose application or repository has no prefix, answers with what it
+  has (only the code, if neither). The mapping page lists such APIs.
+
+**An error code for each basic rule of a field**
+
+In a field's constraints (in the field inventory, or on an object's field), **Error code for each rule** has a code
+for each basic rule the field has: **Required**, **Too short**, **Too long**, **Pattern**, **Below minimum**,
+**Above maximum**, **Not an allowed value** and **Format**.
+
+- These codes apply wherever the field is used: in every object and every API that has it.
+- **Propose codes** makes one for each rule that has none, numbered after the project's validation codes
+  (`SGQR-1007` after `SGQR-1006`; `E1001` in a project with none), with a message such as *customerId is required*.
+  A code with the same message is reused rather than made twice.
+- Taking a rule off the field (no maximum length any more) drops its code.
+- Other rules, and the codes they fail with, belong in the API's processing rules: a Validate rule's checks, or codes
+  on any step.
+- In the generated code, each rule's annotation carries its code (`@NotNull(message = "E1001")`). A failure answers
+  with the API's full code and the code's message.
+
+**Error code mapping** (left menu) lists every code each API can answer with, as a full code, and why:
+
+- a field rule (which object, field and rule), a code on a field, a processing rule, or a Validate check;
+- filter by API, by source, or by text, and download the table as CSV;
+- a warning lists the APIs whose codes have no prefix, or only part of one, and why.
+
+The specs show the full code on each operation (`x-error-codes`, with `baseCode`) and each field's rule codes on its
+schema (`x-validation-errors`).
+
+### Text in other languages
+
+Everything is written in English first. Error messages, field labels and descriptions, and Validate check messages
+can also be given in **Thai**, **Bahasa Indonesia**, **Malay**, **Chinese (Simplified)** and **Vietnamese**.
+
+- **Error codes:** **In other languages**, in the code's dialog, has the message and description for each language.
+- **Fields:** a field has a **Label**, a display name beside its name in code ("Customer number" for `customerId`).
+  **Label and description in other languages**, in the field's constraints, has both for each language. This works
+  in the field inventory and on an object's field.
+- **Validate checks:** a check with its own message has **Message in other languages**.
+- Each shows how many of the five languages are done, e.g. *3 of 5 languages*. A language left empty falls back to
+  English.
+- Translations are typed in by people. SpecForge never sends text to a translation service.
+- **In the specs:** a field's label is its schema's `title`, and `x-translations` holds its label and description in
+  each language. Each error code's entry in `x-error-codes` has `messages`, its message in each language.
+- **In the generated code:** each error answers in the caller's language, from the `Accept-Language` header: the exact
+  language (`zh-CN`), else the same language in any country (`th-TH` gets Thai), else English.
+- Exports, imports, working copies and the shared library keep the translations.
 
 ## 10. Check the API spec
 
@@ -1228,8 +1286,16 @@ scan can be repeated safely.
 
 ### Semantic analysis
 
-After each scan that changed the inventory, SpecForge compares the discovered fields and objects, in the background.
-**Run analysis** starts it by hand. It needs nothing but the database: no source, schema or field leaves the server.
+The analysis compares the discovered fields and objects, in the background, when someone with **Review
+standardization** chooses **Run analysis**. Its results are stored: Field similarity, Object similarity, Duplicate
+candidates and the workbench show the last analysis, and opening them never runs it again. It needs nothing but the
+database: no source, schema or field leaves the server.
+
+- Each of those pages says when the analysis last ran and what it found.
+- After a scan that changed what was found, they also say which repositories have changed since, and that the results
+  don't include those changes until the analysis runs again.
+- To have it run after every scan that changes something, an administrator sets
+  `specforge.intel.analyse-after-scan: true`.
 
 **Field similarity** lists pairs of fields that may mean the same thing. Each is scored on several factors, each
 shown with its reason under **Evidence**: the name (with abbreviations written out, so `custId`, `customerId` and
@@ -1247,7 +1313,14 @@ in, its business domain, and whether it is used in requests or responses. A fact
 
 **Duplicate candidates** groups matching fields with a name they could share (written in full words, the one used
 most). Groups never join fields known to differ: if `street` resembles both `line1` and `line2`, `line1` and `line2`
-still stay apart. To declare fields the same yourself, select them in a group and choose **Accept selected as one**.
+still stay apart.
+
+- The groups are a tree: the proposed names come first, a page at a time, with how many fields and repositories each
+  has. Open a name to see its repositories, and a repository to see its fields. Only what you open is loaded.
+- **Find** looks in the proposed names, the field names and the object names. **Across repositories only** keeps the
+  groups that span more than one repository.
+- To declare fields the same yourself, open a group, select the fields (or a whole repository's) and choose **Accept
+  selected as one**. **Draft canonical field** drafts one from the selected fields, or from the whole group.
 
 **Object similarity** compares objects field by field and classifies each pair: *exact duplicate*, *semantically
 equivalent*, *structurally similar* (alike in shape, not in meaning), *partial overlap*, or *related* (one refers to

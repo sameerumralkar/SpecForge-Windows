@@ -98,12 +98,14 @@ public class ErrorCodeService {
             if (d.getField().getErrorCodeIds().contains(id)) {
                 d.getField().setErrorCodeIds(without(d.getField().getErrorCodeIds(), id));
             }
+            unlinkConstraints(d.getField(), id);
         }
         for (Payload p : payloads.findByProjectId(projectId)) {
             for (PayloadField f : p.getFields()) {
                 if (f.getErrorCodeIds().contains(id)) {
                     f.setErrorCodeIds(without(f.getErrorCodeIds(), id));
                 }
+                unlinkConstraints(f, id);
             }
         }
         for (ProcessingRule r : rules.findByProjectId(projectId)) {
@@ -112,7 +114,7 @@ public class ErrorCodeService {
             }
             if (readConfig(r) instanceof ValidateConfig v && v.errorCodeRefs().contains(id)) {
                 r.setConfig(codec.write(new ValidateConfig(v.checks().stream()
-                        .map(c -> id.equals(c.errorCodeId()) ? new ValidateConfig.Check(c.field(), c.kind(), c.value(), c.message()) : c)
+                        .map(c -> id.equals(c.errorCodeId()) ? new ValidateConfig.Check(c.field(), c.kind(), c.value(), c.message(), null, c.messages()) : c)
                         .toList(), v.failureStatus())));
             }
         }
@@ -224,6 +226,8 @@ public class ErrorCodeService {
             errors.add("category", "is required");
         }
         errors.maxLength("description", request.description(), 2000);
+        java.util.Map<String, java.util.Map<String, String>> translations = request.translations() == null ? target.getTranslations()
+                : dev.specbuilder.domain.Languages.clean(request.translations(), java.util.Map.of("message", 500, "description", 2000), "translations", errors);
         errors.throwIfAny();
 
         // Look-alikes: another code that already says this (letter case, spacing and closing punctuation aside).
@@ -240,6 +244,7 @@ public class ErrorCodeService {
         target.setHttpStatus(request.httpStatus());
         target.setCategory(request.category());
         target.setDescription(ValidationErrors.trimToNull(request.description()));
+        target.setTranslations(translations);
     }
 
     private ErrorCodeView view(ErrorCode c) {
@@ -248,12 +253,33 @@ public class ErrorCodeService {
 
     private static ErrorCodeView view(ErrorCode c, List<ErrorLink> links) {
         return new ErrorCodeView(c.getId(), c.getProject().getId(), c.getCode(), c.getMessage(), c.getHttpStatus(),
-                c.effectiveStatus(), c.getCategory(), c.getDescription(), links, c.getLibraryId());
+                c.effectiveStatus(), c.getCategory(), c.getDescription(), links, c.getLibraryId(), c.getTranslations());
+    }
+
+    private static void unlinkConstraints(PayloadField f, UUID id) {
+        if (!f.getConstraintErrorCodeIds().containsValue(id)) return;
+        Map<dev.specbuilder.domain.FieldConstraint, UUID> kept = new EnumMap<>(dev.specbuilder.domain.FieldConstraint.class);
+        f.getConstraintErrorCodeIds().forEach((k, v) -> { if (!v.equals(id)) kept.put(k, v); });
+        f.setConstraintErrorCodeIds(kept);
+    }
+
+    private static String constraintLabel(dev.specbuilder.domain.FieldConstraint c) {
+        return c.name().toLowerCase(Locale.ROOT).replace('_', ' ');
     }
 
     /** Every link in the project, by code id: fields (by payload name), then rules and checks (by endpoint and order). */
     private Map<UUID, List<ErrorLink>> links(UUID projectId) {
         Map<UUID, List<ErrorLink>> result = new HashMap<>();
+        definitions.findByProjectId(projectId).stream()
+                .sorted(Comparator.comparing((FieldDefinition d) -> d.getField().getName(), String.CASE_INSENSITIVE_ORDER))
+                .forEach(d -> d.getField().getConstraintErrorCodeIds().forEach((c, id) -> result.computeIfAbsent(id, k -> new ArrayList<>())
+                        .add(new ErrorLink(ErrorLink.Kind.CONSTRAINT, null, null, d.getField().getName(), null, null, null, null, null,
+                                "Field inventory › " + d.getField().getName() + ": " + constraintLabel(c)))));
+        payloads.findByProjectId(projectId).stream()
+                .sorted(Comparator.comparing(Payload::getName, String.CASE_INSENSITIVE_ORDER))
+                .forEach(p -> p.getFields().forEach(f -> f.getConstraintErrorCodeIds().forEach((c, id) -> result.computeIfAbsent(id, k -> new ArrayList<>())
+                        .add(new ErrorLink(ErrorLink.Kind.CONSTRAINT, p.getId(), p.getName(), f.getName(), null, null, null, null, null,
+                                p.getName() + "." + f.getName() + ": " + constraintLabel(c))))));
         payloads.findByProjectId(projectId).stream()
                 .sorted(Comparator.comparing(Payload::getName, String.CASE_INSENSITIVE_ORDER))
                 .forEach(p -> p.getFields().forEach(f -> f.getErrorCodeIds().forEach(id -> result.computeIfAbsent(id, k -> new ArrayList<>())

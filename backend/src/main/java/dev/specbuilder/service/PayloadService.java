@@ -226,6 +226,18 @@ public class PayloadService {
                 errorCodes.checkIds(project.getId(), dto.errorCodeIds(), at + "errorCodeIds", errors);
                 field.setErrorCodeIds(dto.errorCodeIds());
             }
+            if (dto.constraintErrorCodeIds() == null) {
+                PayloadField old = before.get(field.getName());
+                field.setConstraintErrorCodeIds(old == null ? java.util.Map.of() : old.getConstraintErrorCodeIds());
+            } else {
+                errorCodes.checkIds(project.getId(), dto.constraintErrorCodeIds().values(), at + "constraintErrorCodeIds", errors);
+                field.setConstraintErrorCodeIds(dto.constraintErrorCodeIds());
+            }
+            field.setConstraintErrorCodeIds(applicable(field));
+            // Left out (null): the label and translations stay as they were.
+            PayloadField was = before.get(field.getName());
+            if (dto.label() == null && was != null) field.setLabel(was.getLabel());
+            if (dto.translations() == null && was != null) field.setTranslations(was.getTranslations());
             if (field.getName() != null && !seen.add(field.getName().toLowerCase(Locale.ROOT))) {
                 errors.add(at + "name", "another field already has this name (names must differ in more than letter case)");
             }
@@ -276,6 +288,13 @@ public class PayloadService {
     /** Checks and builds one field; {@code at} prefixes the error keys ("fields[2]."). */
     static PayloadField field(FieldDto dto, String at, Map<UUID, Payload> byId, ValidationErrors errors) {
         PayloadField f = new PayloadField();
+        String label = ValidationErrors.trimToNull(dto.label());
+        errors.maxLength(at + "label", label, 200);
+        f.setLabel(label);
+        if (dto.translations() != null) {
+            f.setTranslations(dev.specbuilder.domain.Languages.clean(dto.translations(), Map.of("label", 200, "description", 2000),
+                    at + "translations", errors));
+        }
         String name = ValidationErrors.trimToNull(dto.name());
         String nameError = IdentifierRules.checkIdentifier(name);
         if (nameError != null) {
@@ -374,5 +393,12 @@ public class PayloadService {
             candidate = base + n;
         }
         return candidate;
+    }
+
+    /** A field's constraint codes, only for the rules it has (a code for a rule since taken off is dropped). */
+    static java.util.Map<dev.specbuilder.domain.FieldConstraint, UUID> applicable(PayloadField field) {
+        java.util.Map<dev.specbuilder.domain.FieldConstraint, UUID> out = new java.util.EnumMap<>(dev.specbuilder.domain.FieldConstraint.class);
+        field.getConstraintErrorCodeIds().forEach((k, v) -> { if (k.appliesTo(field)) out.put(k, v); });
+        return out;
     }
 }

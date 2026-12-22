@@ -68,12 +68,30 @@ final class JsonSchemas {
             put(schema, "minLength", f.minLength());
             put(schema, "maxLength", f.maxLength());
         }
+        put(schema, "title", f.label());
         put(schema, "description", f.description());
+        // The label (as title) and description in other languages: {"th": {"title": "...", "description": "..."}}.
+        if (f.translations() != null && !f.translations().isEmpty()) {
+            Map<String, Object> langs = obj();
+            f.translations().forEach((lang, texts) -> {
+                Map<String, Object> t = obj();
+                put(t, "title", texts.get("label"));
+                put(t, "description", texts.get("description"));
+                if (!t.isEmpty()) langs.put(lang, t);
+            });
+            if (!langs.isEmpty()) schema.put("x-translations", langs);
+        }
         if (f.example() != null && !f.example().isBlank()) {
             schema.put("examples", List.of(example(f, pointer)));
         }
         if (f.errorCodes() != null && !f.errorCodes().isEmpty()) {
             schema.put("x-error-codes", f.errorCodes());
+        }
+        // The code each basic validation rule fails with (the base code: each API puts its own prefix in front).
+        if (f.constraintErrorCodes() != null && !f.constraintErrorCodes().isEmpty()) {
+            Map<String, Object> rules = obj();
+            new java.util.TreeMap<>(f.constraintErrorCodes()).forEach((c, code) -> rules.put(constraintKey(c), code));
+            schema.put("x-validation-errors", rules);
         }
         return schema;
     }
@@ -132,5 +150,19 @@ final class JsonSchemas {
                     "the example of field '" + f.name() + "' is not a valid " + type + "; it is written as text"));
             return raw;
         }
+    }
+
+    /** The JSON Schema keyword a basic rule is written as: required, minLength, pattern, enum… */
+    static String constraintKey(dev.specbuilder.domain.FieldConstraint c) {
+        return switch (c) {
+            case REQUIRED -> "required";
+            case MIN_LENGTH -> "minLength";
+            case MAX_LENGTH -> "maxLength";
+            case PATTERN -> "pattern";
+            case MINIMUM -> "minimum";
+            case MAXIMUM -> "maximum";
+            case ALLOWED_VALUES -> "enum";
+            case FORMAT -> "format";
+        };
     }
 }

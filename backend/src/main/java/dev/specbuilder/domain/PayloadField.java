@@ -60,6 +60,31 @@ public class PayloadField {
     @Column(name = "error_codes", length = 2000)
     private List<String> errorCodes = new ArrayList<>();
 
+    /** The error code for each basic validation rule the field has (constraint name to error code id). */
+    @Convert(converter = ConstraintCodesConverter.class)
+    @Column(name = "constraint_error_codes", length = 2000)
+    private java.util.Map<String, String> constraintErrorCodes = new java.util.LinkedHashMap<>();
+
+    /** A display name (English) beside the technical name: "Customer number" for customerId. */
+    @Column(length = 200)
+    private String label;
+
+    /** The label and description in other languages: {"th": {"label": "...", "description": "..."}}. */
+    @Convert(converter = TranslationsConverter.class)
+    @Column(length = 8000)
+    private java.util.Map<String, java.util.Map<String, String>> translations = new java.util.LinkedHashMap<>();
+
+    public String getLabel() { return label; }
+    public void setLabel(String label) { this.label = label; }
+
+    public java.util.Map<String, java.util.Map<String, String>> getTranslations() {
+        return translations == null ? java.util.Map.of() : translations;
+    }
+
+    public void setTranslations(java.util.Map<String, java.util.Map<String, String>> translations) {
+        this.translations = new java.util.LinkedHashMap<>(translations == null ? java.util.Map.of() : translations);
+    }
+
     public PayloadField() {
     }
 
@@ -80,6 +105,9 @@ public class PayloadField {
         c.pattern = pattern;
         c.enumValues = new ArrayList<>(enumValues == null ? List.of() : enumValues);
         c.errorCodes = new ArrayList<>(errorCodes == null ? List.of() : errorCodes);
+        c.constraintErrorCodes = new java.util.LinkedHashMap<>(constraintErrorCodes == null ? java.util.Map.of() : constraintErrorCodes);
+        c.label = label;
+        c.translations = new java.util.LinkedHashMap<>(getTranslations());
         return c;
     }
 
@@ -114,6 +142,25 @@ public class PayloadField {
 
     public List<UUID> getErrorCodeIds() { return ErrorCodeIds.read(errorCodes); }
     public void setErrorCodeIds(List<UUID> ids) { this.errorCodes = ErrorCodeIds.write(ids); }
+
+    /** The error code of each basic validation rule, in rule order; only rules the field has. */
+    public java.util.Map<FieldConstraint, UUID> getConstraintErrorCodeIds() {
+        java.util.Map<FieldConstraint, UUID> out = new java.util.EnumMap<>(FieldConstraint.class);
+        if (constraintErrorCodes != null) constraintErrorCodes.forEach((k, v) -> {
+            try {
+                out.put(FieldConstraint.valueOf(k), UUID.fromString(v));
+            } catch (IllegalArgumentException ignored) {
+                // an unknown rule or a broken id: dropped
+            }
+        });
+        return out;
+    }
+
+    public void setConstraintErrorCodeIds(java.util.Map<FieldConstraint, UUID> ids) {
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+        if (ids != null) new java.util.TreeMap<>(ids).forEach((k, v) -> { if (v != null) m.put(k.name(), v.toString()); });
+        this.constraintErrorCodes = m;
+    }
 
     /** The type a value of this field has once you step into array items with {@code name[]}. */
     public FieldType elementType() {

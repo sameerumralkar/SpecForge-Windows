@@ -31,6 +31,12 @@ public class AnalysisController {
         return ResponseEntity.accepted().body(analysis.request(access.username()));
     }
 
+    /** The stored analysis, and whether scans since have changed what it compared. Doesn't run anything. */
+    @GetMapping("/status")
+    public AnalysisService.Status status() {
+        return analysis.status();
+    }
+
     @GetMapping("/runs")
     public List<AnalysisRun> runs() {
         return review.runs();
@@ -80,6 +86,22 @@ public class AnalysisController {
     @GetMapping("/duplicates")
     public List<DuplicateGroup> duplicates(@RequestParam(required = false) UUID repositoryId) {
         return review.duplicates(repositoryId);
+    }
+
+    /** The tree's top level: one page of groups, without their members. */
+    @GetMapping("/duplicate-groups")
+    public ReviewService.PageView<ReviewService.DuplicateSummary> duplicateGroups(@RequestParam(required = false) UUID repositoryId,
+                                                                                 @RequestParam(defaultValue = "false") boolean crossRepository,
+                                                                                 @RequestParam(required = false) String q,
+                                                                                 @RequestParam(defaultValue = "0") int page,
+                                                                                 @RequestParam(defaultValue = "50") int size) {
+        return review.duplicateSummaries(repositoryId, crossRepository, q, page, size);
+    }
+
+    /** One group opened: its fields, by repository. */
+    @GetMapping("/duplicate-groups/{key}")
+    public ReviewService.DuplicateDetail duplicateGroup(@PathVariable String key) {
+        return review.duplicate(key);
     }
 
     @GetMapping("/workbench/{objectId}")

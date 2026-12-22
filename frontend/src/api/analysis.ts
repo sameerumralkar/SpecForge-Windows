@@ -24,6 +24,17 @@ export interface AnalysisRun {
   message: string | null
 }
 
+/** The stored analysis, and whether scans since have changed what it compared (nothing is run to find out). */
+export interface AnalysisStatus {
+  latest: AnalysisRun | null
+  lastSucceeded: AnalysisRun | null
+  outOfDate: boolean
+  scansSince: number
+  repositories: string[]
+  /** The server runs it after each scan that changed the inventory (specforge.intel.analyse-after-scan). */
+  runsAfterScans: boolean
+}
+
 export interface FieldSide {
   fieldId: string
   name: string
@@ -128,7 +139,24 @@ export interface ObjectCandidateDetail {
   decisions: DecisionView[]
 }
 
+/** One line of the duplicates tree: a group without its members. */
+export interface DuplicateSummary {
+  key: string
+  proposedCanonicalName: string
+  fields: number
+  repositories: number
+  weakestConfidence: string
+  open: number
+  accepted: number
+}
+
+export interface DuplicateDetail {
+  group: DuplicateSummary
+  repositories: { repositoryId: string; repositoryName: string | null; members: FieldSide[] }[]
+}
+
 export interface DuplicateGroup {
+  key: string
   proposedCanonicalName: string
   members: FieldSide[]
   repositories: number
@@ -174,6 +202,7 @@ const base = '/api/intel/analysis'
 export const analysis = {
   run: () => request<AnalysisRun>('POST', `${base}/runs`),
   runs: () => request<AnalysisRun[]>('GET', `${base}/runs`),
+  status: () => request<AnalysisStatus>('GET', `${base}/status`),
   fieldCandidates: (f: CandidateFilter) => request<Page<FieldCandidateRow>>('GET', `${base}/field-candidates${query(f)}`),
   fieldCandidate: (id: string) => request<FieldCandidateDetail>('GET', `${base}/field-candidates/${id}`),
   decideField: (id: string, decision: Decision, comment?: string) =>
@@ -184,17 +213,23 @@ export const analysis = {
   decideObject: (id: string, decision: Decision, comment?: string) =>
     request<ObjectCandidateDetail>('POST', `${base}/object-candidates/${id}/decision`, { decision, comment: comment || null }),
   duplicates: (repositoryId?: string) => request<DuplicateGroup[]>('GET', `${base}/duplicates${query({ repositoryId })}`),
+  duplicateGroups: (f: { repositoryId?: string; crossRepository?: boolean; q?: string; page?: number; size?: number }) =>
+    request<Page<DuplicateSummary>>('GET', `${base}/duplicate-groups${query(f)}`),
+  duplicateGroup: (key: string) => request<DuplicateDetail>('GET', `${base}/duplicate-groups/${encodeURIComponent(key)}`),
   workbench: (objectId: string) => request<Workbench>('GET', `${base}/workbench/${objectId}`),
 }
 
 export const analysisKeys = {
   all: ['intel', 'analysis'] as const,
   runs: ['intel', 'analysis', 'runs'] as const,
+  status: ['intel', 'analysis', 'status'] as const,
   fieldCandidates: (f: CandidateFilter) => ['intel', 'analysis', 'field-candidates', f] as const,
   fieldCandidate: (id: string) => ['intel', 'analysis', 'field-candidate', id] as const,
   objectCandidates: (f: CandidateFilter) => ['intel', 'analysis', 'object-candidates', f] as const,
   objectCandidate: (id: string) => ['intel', 'analysis', 'object-candidate', id] as const,
   duplicates: (repositoryId?: string) => ['intel', 'analysis', 'duplicates', repositoryId ?? 'all'] as const,
+  duplicateGroups: (f: object) => ['intel', 'analysis', 'duplicate-groups', f] as const,
+  duplicateGroup: (key: string) => ['intel', 'analysis', 'duplicate-group', key] as const,
   workbench: (objectId: string) => ['intel', 'analysis', 'workbench', objectId] as const,
 }
 
