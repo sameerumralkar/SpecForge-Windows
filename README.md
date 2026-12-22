@@ -70,7 +70,7 @@ Tests:
 
 ```bash
 cd backend && mvn test        # 283 tests; see the notes below
-cd frontend && npm test       # 181 component and unit tests (Vitest + Testing Library)
+cd frontend && npm test       # 185 component and unit tests (Vitest + Testing Library)
 ```
 
 - The PostgreSQL tests need Docker, and are skipped without it.
