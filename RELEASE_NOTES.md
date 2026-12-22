@@ -1,16 +1,9 @@
-## What's new in 1.11.2
+## What's new in 1.11.3
 
-**Better troubleshooting: trace every call, audit every change.**
+**A scan's token goes with your user name.** When you give a token to scan a private Git repository, the scan
+dialog now has a **User name**, filled in with your SpecForge user name: a personal access token on Bitbucket Server or
+Data Center needs its owner's Bitbucket user name. For a Bitbucket Cloud repository, project or workspace access token,
+change it to `x-token-auth` (with sign-in off, an empty user name means `x-token-auth`, as before). The scan's log says
+which user name was sent, never the token, and a refused token's **Likely cause** says what to check.
 
-- **Logging detail** (Administration → Logs) replaces the Detailed logging switch: **Normal**, **Detailed**, or
-  **Trace every call**, until the next restart.
-- **Trace every call** logs each call into every controller and service, nested under the call that made it, with
-  how long it took: filter on a request id to follow one request through every service it used, and see where it
-  failed or was slow. Arguments appear only as ids, numbers, choices and short names (other text by its length,
-  objects by their type); passwords, tokens, request bodies and file contents are never logged.
-- **Detailed** also says which service refused or failed a request.
-- **Slow calls** (a second or more) are always logged with where the time went (`specforge.trace.slow-ms`).
-- **Every change is audited:** each change made through SpecForge gets an audit record (**API_CHANGE**): who, when, the
-  call and the operation behind it. Bodies, reads and refused changes aren't recorded, and a change that records its
-  own event isn't recorded twice. Turn it off with `specforge.audit.all-changes: false`. The audit log grows faster
-  than before: one entry per change someone makes.
+Also in 1.11.2: **Logging detail** (Normal, Detailed, Trace every call), every change audited, and slow calls logged.
